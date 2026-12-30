@@ -168,22 +168,20 @@ class HttpServerRunnerTest extends TestCase
         $runner = new HttpServerRunner($logger, $addr);
 
         Loop::futureTick(function () use ($addr): void {
+            $resources = get_resources();
+            $socket = end($resources);
+            assert(is_resource($socket));
+
             $connector = new Connector();
             $promise = $connector->connect($addr);
 
-            $promise->then(function (ConnectionInterface $connection): void {
+            $promise->then(function (ConnectionInterface $connection) use ($socket): void {
                 $connection->on('data', function (string $data): void {
                     $this->assertEquals("HTTP/1.0 200 OK\r\nContent-Length: 3\r\n\r\nOK\n", $data);
                 });
 
                 // lovely: remove socket server on client connection close to terminate loop
-                $connection->on('close', function (): void {
-                    $resources = get_resources();
-                    end($resources);
-                    prev($resources);
-                    $socket = prev($resources);
-                    assert(is_resource($socket));
-
+                $connection->on('close', function () use ($socket): void {
                     Loop::removeReadStream($socket);
                     fclose($socket);
 
@@ -300,6 +298,10 @@ class HttpServerRunnerTest extends TestCase
         $runner = new HttpServerRunner($logger, $addr);
 
         Loop::futureTick(function () use ($addr, $logger): void {
+            $resources = get_resources();
+            $socket = end($resources);
+            assert(is_resource($socket));
+
             $connector = new Connector();
             $promise = $connector->connect($addr);
 
@@ -310,23 +312,17 @@ class HttpServerRunnerTest extends TestCase
                 $logger->expects($this->never())->method('log');
             }
 
-            $promise->then(function (ConnectionInterface $connection): void {
+            $promise->then(function (ConnectionInterface $connection) use ($socket): void {
                 $connection->on('data', function (string $data): void {
                     $this->assertEquals("HTTP/1.0 200 OK\r\nContent-Length: 3\r\n\r\nOK\n", $data);
                 });
 
                 // lovely: remove socket server on client connection close to terminate loop
-                $connection->on('close', function (): void {
-                    Loop::futureTick(function (): void {
-                        $resources = get_resources();
-                        $socket = end($resources);
-                        assert(is_resource($socket));
+                $connection->on('close', function () use ($socket): void {
+                    Loop::removeReadStream($socket);
+                    fclose($socket);
 
-                        Loop::removeReadStream($socket);
-                        fclose($socket);
-
-                        Loop::stop();
-                    });
+                    Loop::stop();
                 });
 
                 $connection->write("GET /unknown HTTP/1.0\r\nHost: localhost\r\n\r\n");
@@ -364,21 +360,19 @@ class HttpServerRunnerTest extends TestCase
         $runner = new HttpServerRunner($logger, $addr);
 
         Loop::futureTick(function () use ($addr, $logger): void {
+            $resources = get_resources();
+            $socket = end($resources);
+            assert(is_resource($socket));
+
             $connector = new Connector();
             $promise = $connector->connect($addr);
 
-            $promise->then(function (ConnectionInterface $connection) use ($logger): void {
+            $promise->then(function (ConnectionInterface $connection) use ($logger, $socket): void {
                 $logger->expects($this->once())->method('log')->with($this->matchesRegularExpression('/^HTTP error: .*$/'));
                 $connection->write("not a valid HTTP request\r\n\r\n");
 
                 // lovely: remove socket server on client connection close to terminate loop
-                $connection->on('close', function (): void {
-                    $resources = get_resources();
-                    end($resources);
-                    prev($resources);
-                    $socket = prev($resources);
-                    assert(is_resource($socket));
-
+                $connection->on('close', function () use ($socket): void {
                     Loop::removeReadStream($socket);
                     fclose($socket);
 
