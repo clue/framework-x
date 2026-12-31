@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.18.0 (2026-12-31)
+
+Just in time for the new year, we are happy to announce the release of `v0.18.0`! 🎆🎉
+This release makes the `Container` a lot more flexible, improves PHP 8.6+ support and adds
+experimental support for larger request bodies.
+
+Thank you to everyone who uses and contributes to this project, and to all
+[sponsors](https://github.com/sponsors/clue) for your continued support! ❤️
+
+*   Feature: Support any type for `Container` variables and factory functions.
+    (#287, #288, #301, #302, #303, #306, #307, #310 and #318 by @clue)
+
+    This includes arrays and union types, so you can also cast environment variables to
+    the type you need:
+
+    ```php
+    $container = new FrameworkX\Container([
+        'hosts' => ['eu.example.com', 'us.example.com'],
+        'RETRIES' => fn(int|string $RETRIES = 3): int => (int) $RETRIES,
+        Acme\Api::class => fn(array $hosts, int $RETRIES) => new Acme\Api($hosts, $RETRIES)
+    ]);
+    ```
+
+*   Feature / BC break: Require explicit default value for nullable parameters in `Container`.
+    (#286 by @clue)
+
+    Missing values now report an error instead of silently becoming `null`, while
+    nullable classes will be created automatically:
+
+    ```php
+    fn(?string $name) => new UserController($name)        // old
+    fn(?string $name = null) => new UserController($name) // new (already supported before)
+    ```
+
+*   Feature: Add experimental support for HTTP middleware to allow larger request bodies.
+    (#311 by @clue)
+
+    The built-in web server limits request bodies to 64 KiB by default, anything larger
+    arrives empty. You can now [raise this limit](https://framework-x.org/docs/best-practices/deployment/#request-body-limit)
+    in your container configuration.
+
+*   Feature: Add experimental support for custom runners with new `X_EXPERIMENTAL_RUNNER` variable.
+    (#289, #290, #291, #292, #294, #295, #296 and #319 by @clue)
+
+*   Feature: Improve `Container` exception messages and throw `Error` on invalid config.
+    (#274 and #284 by @clue)
+
+*   Feature: Improve PHP 8.6+ and PHP 8.5+ support and update to Promise v3.3.
+    (#281, #282, #297, #313 and #322 by @clue)
+
+*   Feature: Improve log path validation and support `nul` log path on Windows.
+    (#309, #320 and #326 by @clue)
+
+*   Feature: Improve performance by using global namespace prefix for all functions.
+    (#285 by @clue)
+
+*   Improve documentation and test suite and update `Dockerfile` to use PIE.
+    (#273, #277, #278, #283, #298, #299, #300, #305, #314, #315, #316, #317, #321, #323, #324 and #325 by @clue)
+
 ## 0.17.0 (2024-12-23)
 
 Just in time for the holidays, we are happy to announce the release of `v0.17.0`! 🎄🎉
