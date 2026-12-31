@@ -128,6 +128,10 @@ class LogStreamHandlerTest extends TestCase
             'php:stdout',
             false
         ];
+        yield [
+            "php://stdout\n",
+            false
+        ];
 
         yield [
             'php://stderr',
@@ -139,6 +143,49 @@ class LogStreamHandlerTest extends TestCase
         ];
         yield [
             'php:stderr',
+            false
+        ];
+
+        yield [
+            'php://output',
+            true
+        ];
+        yield [
+            'PHP://OUTPUT',
+            true
+        ];
+        yield [
+            'php:output',
+            false
+        ];
+
+        yield [
+            'php://fd/1',
+            true
+        ];
+        yield [
+            'PHP://FD/1',
+            true
+        ];
+        yield [
+            'php://fd/',
+            false
+        ];
+        yield [
+            'php://fd/-1',
+            false
+        ];
+
+        yield [
+            'php://memory',
+            false
+        ];
+        yield [
+            'php://filter/resource=access.log',
+            false
+        ];
+        yield [
+            'php://filter/resource=php://stdout',
             false
         ];
     }
@@ -203,32 +250,6 @@ class LogStreamHandlerTest extends TestCase
 
             $this->assertEquals(0, $called);
             $this->assertSame($new, $previous ?? null);
-        }
-    }
-
-    public function testLogWithMemoryStreamWritesMessageWithCurrentDateAndTime(): void
-    {
-        $logger = new LogStreamHandler('php://memory');
-
-        $logger->log('Hello');
-
-        $ref = new \ReflectionProperty($logger, 'stream');
-        if (PHP_VERSION_ID < 80100) {
-            $ref->setAccessible(true);
-        }
-        $stream = $ref->getValue($logger);
-        assert(is_resource($stream));
-
-        rewind($stream);
-        $output = stream_get_contents($stream);
-        assert(is_string($output));
-
-        // 2021-01-29 12:22:01.717 Hello\n
-        if (method_exists($this, 'assertMatchesRegularExpression')) {
-            $this->assertMatchesRegularExpression("/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} Hello" . PHP_EOL . "$/", $output); // @phpstan-ignore-line
-        } else {
-            // legacy PHPUnit < 9.1
-            $this->assertRegExp("/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} Hello" . PHP_EOL . "$/", $output);
         }
     }
 

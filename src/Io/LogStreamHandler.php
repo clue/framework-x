@@ -11,13 +11,13 @@ class LogStreamHandler
     private $stream;
 
     /**
-     * @param string $path absolute log file path, a `nul` path on Windows or a `php://` stream
-     * @throws \InvalidArgumentException if given `$path` is not an absolute file path, `nul` on Windows or `php://` stream
+     * @param string $path absolute log file path, a `nul` path on Windows or a valid `php://` output stream
+     * @throws \InvalidArgumentException if given `$path` is not an absolute file path, `nul` on Windows or valid `php://` output stream
      * @throws \RuntimeException if given `$path` can not be opened in append mode
      */
     public function __construct(string $path)
     {
-        if (\strpos($path, "\0") !== false || (\stripos($path, 'php://') !== 0 && !$this->isAbsolutePath($path))) {
+        if (\strpos($path, "\0") !== false || (!\preg_match('#^php://(?:stdout|stderr|output|fd/\d+)$#iD', $path) && !$this->isAbsolutePath($path))) {
             throw new \InvalidArgumentException(
                 'Unable to open log file "' . \addslashes($path) . '": Invalid path given'
             );
